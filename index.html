@@ -328,7 +328,7 @@ async function pull(){
   for(const id of [...hasAudio])if(!byId(id)){await I.del('audio',id).catch(()=>{});hasAudio.delete(id)}
   render();bar();meter();syncCovers();
   if(ls.get('auto',false))downloadTracks(tracks.filter(t=>!hasAudio.has(t.id)).map(t=>t.id),true);
- }catch(e){if(e.status&&e.status!==401)toast(e.status===404||/relation|schema/i.test(e.message)?'O banco ainda não foi preparado. Rode o arquivo supabase-setup.sql (veja o LEIA-ME).':'Não consegui atualizar: '+e.message)}
+ }catch(e){if(e.status&&e.status!==401)toast(e.status===404||/PGRST20|does not exist/i.test(e.message)||/relation|schema/i.test(e.message)?'O banco ainda não foi preparado. Rode o arquivo supabase-setup.sql (veja o LEIA-ME). Detalhe: '+e.message:'Não consegui atualizar: '+e.message)}
 }
 async function syncCovers(){
  const need=tracks.filter(t=>t.cover_path&&!cover[t.id]);
