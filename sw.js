@@ -1,7 +1,7 @@
 // Vitrola — guarda o próprio app no aparelho para abrir sem internet.
 // As músicas baixadas ficam no IndexedDB (não passam por aqui).
-const V = 'vitrola-v1';
-const FILES = ['./', './index.html', './jsmediatags.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const V = 'vitrola-v2';
+const FILES = ['./', './index.html', './config.js', './jsmediatags.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => {

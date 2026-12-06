@@ -232,6 +232,7 @@ details.cfg{margin:14px 0;border:1px solid var(--line);border-radius:12px;paddin
 <dialog id="dlg"><form method="dialog"><h2 class="disp" id="dlgT" style="margin:0"></h2><div id="dlgB"></div><div class="acts"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn pri" value="ok" id="dlgOk">Salvar</button></div></form></dialog>
 <dialog id="acct"><h2 class="disp" style="margin:0 0 8px">Conta e downloads</h2><div id="acctB"></div><div class="acts"><button class="btn pri" id="acctClose">Fechar</button></div></dialog>
 <audio id="au" preload="metadata"></audio>
+<script src="config.js"></script>
 <script src="jsmediatags.min.js"></script>
 <script>
 {
@@ -256,7 +257,8 @@ const I={
 };
 
 /* ---------- nuvem (Supabase, via REST) ---------- */
-let cfg=ls.get('cfg',null),sess=ls.get('sess',null);
+const FIXED=(()=>{const c=window.VITROLA_CONFIG;return c&&/^https:\/\//.test(c.url||'')&&c.key?{url:c.url.replace(/\/+$/,''),key:c.key}:null})();
+let cfg=FIXED||ls.get('cfg',null),sess=ls.get('sess',null);
 class HttpErr extends Error{constructor(s,m){super(m);this.status=s}}
 async function api(path,opt={},retry=true){
  if(!cfg||!sess)throw new HttpErr(0,'Sem conexão com a conta');
@@ -617,6 +619,7 @@ function meter(){
 function showGate(){
  const g=$('#gate');g.hidden=false;$('#gErr').textContent='';
  if(cfg){$('#gUrl').value=cfg.url;$('#gKey').value=cfg.key;$('#cfgBox').open=false}
+ $('#cfgBox').hidden=!!FIXED;
  $('#gLocal').hidden=!(tracks.length&&!online());
 }
 $('#gLocal').onclick=()=>$('#gate').hidden=true;
@@ -647,7 +650,7 @@ async function openAcct(){
  ${est?`<div class="kv"><span>Espaço livre para o app</span><b>${est}</b></div>`:''}
  <label class="opt"><input type="checkbox" id="autoDl" ${ls.get('auto',false)?'checked':''}><span><b>Baixar tudo automaticamente neste aparelho</b><br><span style="color:var(--mute);font-size:14px">Músicas novas são baixadas sozinhas quando o app abre com internet. Bom para o celular.</span></span></label>
  <div class="acts" style="justify-content:flex-start">
-  ${cfg?`<button class="btn" id="cpLink">Copiar link para o celular</button>`:''}
+  ${cfg&&!FIXED?`<button class="btn" id="cpLink">Copiar link para o celular</button>`:''}
   <button class="btn" id="dlAll"${online()&&sess?'':' disabled'}>Baixar todas agora</button>
   ${hasAudio.size?`<button class="btn" id="wipeDl">Apagar downloads</button>`:''}
   <button class="btn" id="logout">${sess?'Sair':'Entrar'}</button>
