@@ -136,7 +136,7 @@ details.cfg{margin:14px 0;border:1px solid var(--line);border-radius:12px;paddin
  .hero{grid-template-columns:minmax(0,1fr)}
  .alb,.hide-s{display:none}
  .queue{bottom:12px}.jobs{bottom:180px}
- .top{padding-inline:12px}
+ .top{padding-inline:12px;gap:8px}.top .sp{display:none}.top .btn{padding:0 14px}
 }
 </style>
 </head>
@@ -176,6 +176,7 @@ details.cfg{margin:14px 0;border:1px solid var(--line);border-radius:12px;paddin
    <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Buscar música, artista ou álbum" aria-label="Buscar"></label>
    <span class="chip" id="chip" hidden></span><span class="sp"></span>
    <button class="btn pri" id="upBtn"><svg class="i"><use href="#i-up"/></svg><span class="hide-s">Enviar MP3</span></button>
+   <button class="btn" id="instBtn" hidden>Instalar</button>
    <button class="ib" id="acctBtn" aria-label="Conta e downloads" title="Conta e downloads"><svg class="i"><use href="#i-user"/></svg></button>
    <input type="file" id="file" accept=".mp3,audio/mpeg,audio/*" multiple hidden>
   </div>
@@ -684,6 +685,22 @@ render();bar();
 })();
 addEventListener('online',()=>{status();render();flush().then(pull)});
 addEventListener('offline',()=>{status();render()});
+/* ---------- instalar o app ---------- */
+let bip=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const inApp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)/i.test(ua),mobile=ios||/android/i.test(ua);
+const instShow=()=>{$('#instBtn').hidden=standalone()||!(bip||mobile)};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;instShow()});
+addEventListener('appinstalled',()=>{bip=null;$('#instBtn').hidden=true;toast('Vitrola instalada! Abra pelo ícone na tela inicial.')});
+instShow();
+$('#instBtn').onclick=async()=>{
+ if(bip){bip.prompt();try{await bip.userChoice}catch{}bip=null;return instShow()}
+ const txt=inApp?'Este link abriu dentro de outro aplicativo (WhatsApp, Instagram…), que não deixa instalar. Toque nos três pontinhos ou no ícone de compartilhar e escolha “Abrir no navegador” (Safari no iPhone, Chrome no Android). Depois toque em Instalar de novo.'
+  :ios?'No iPhone: toque no botão Compartilhar do Safari (o quadrado com a seta para cima, embaixo ou no topo da tela), role a lista e escolha “Adicionar à Tela de Início”. Depois abra a Vitrola pelo ícone e entre com seu e-mail e senha.'
+  :'No Android: no Chrome, toque nos três pontinhos (⋮) no canto de cima e escolha “Instalar app” ou “Adicionar à tela inicial”. Depois abra a Vitrola pelo ícone.';
+ await ask('Instalar a Vitrola',[{text:txt}],'Entendi');
+};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
