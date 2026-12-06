@@ -654,6 +654,7 @@ async function openAcct(){
   ${cfg&&!FIXED?`<button class="btn" id="cpLink">Copiar link para o celular</button>`:''}
   <button class="btn" id="dlAll"${online()&&sess?'':' disabled'}>Baixar todas agora</button>
   ${hasAudio.size?`<button class="btn" id="wipeDl">Apagar downloads</button>`:''}
+  ${/android/i.test(navigator.userAgent)?`<a class="btn" href="vitrola.apk" style="text-decoration:none;color:inherit">Baixar app Android (com Android Auto)</a>`:''}
   <button class="btn" id="logout">${sess?'Sair':'Entrar'}</button>
  </div><p id="linkBox" style="font-size:14px;color:var(--mute)"></p>`;
  d.showModal();

@@ -50,3 +50,27 @@ Curtidas e playlists que você mexer sem internet são enviadas para a nuvem qua
 
 - Os downloads ficam guardados pelo navegador do celular. Se você limpar os dados do navegador ou desinstalar o app, é só baixar de novo — as músicas continuam na nuvem.
 - No iPhone, abra o app pelo ícone da Tela de Início (e não pelo Safari) para os downloads ficarem guardados com o app.
+
+## 5. App Android nativo (funciona no Android Auto)
+
+Além do app instalado pelo navegador, existe um app Android de verdade (arquivo APK), que aparece no Android Auto do carro.
+
+### Instalar no celular
+1. No celular Android, abra https://healthphysiogroup.github.io/vitrola/vitrola.apk (ou, no app da Vitrola, ícone de pessoa → **Baixar app Android**).
+2. Abra o arquivo baixado. O Android vai pedir para **permitir instalar apps desta fonte** (Chrome ou Arquivos): permita e toque em **Instalar**.
+   Se aparecer um aviso do Play Protect, toque em **Mais detalhes → Instalar mesmo assim**.
+3. Abra a Vitrola e entre com o mesmo e-mail e senha.
+4. Baixe as músicas que quer ouvir sem internet (ícone ⬇, **Baixar** numa lista, ou menu ⋮ → **Baixar músicas novas sozinho**).
+
+Os downloads do app nativo são separados dos downloads do app do navegador.
+
+### Liberar no Android Auto (uma vez só)
+Apps instalados fora da Play Store ficam escondidos no carro até você liberar:
+1. No celular, abra as configurações do **Android Auto** (Configurações → Dispositivos conectados → Android Auto, ou pelo app Android Auto).
+2. Role até o fim e toque **10 vezes** em **Versão** até aparecer a mensagem de desenvolvedor. Confirme.
+3. Toque nos **três pontinhos** no canto de cima → **Configurações do desenvolvedor**.
+4. Marque **Fontes desconhecidas** (Unknown sources).
+5. Volte às configurações do Android Auto → **Personalizar inicializador** (Customize launcher) e confira se a **Vitrola** está marcada.
+6. Conecte no carro: a Vitrola aparece entre os apps de música, com as abas Músicas, Curtidas, Baixadas e Playlists.
+
+No carro, sem internet, aparecem só as músicas baixadas.
