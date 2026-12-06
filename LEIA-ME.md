@@ -74,3 +74,10 @@ Apps instalados fora da Play Store ficam escondidos no carro até você liberar:
 6. Conecte no carro: a Vitrola aparece entre os apps de música, com as abas Músicas, Curtidas, Baixadas e Playlists.
 
 No carro, sem internet, aparecem só as músicas baixadas.
+
+### Atualizações do app Android
+A partir da versão 1.2, o app avisa quando há versão nova (faixa "Nova versão disponível" no topo) e instala sozinho ao tocar em **Atualizar**.
+Na primeira vez, o Android pede para permitir que a Vitrola instale atualizações ("Permitir desta fonte"). Depois disso, basta tocar em Atualizar.
+Também dá para procurar manualmente no menu ⋮ → **Procurar atualização**.
+
+Para publicar uma versão nova: aumente `versionCode`/`versionName` em `android/app/build.gradle.kts`, gere o APK assinado com a mesma chave, troque `vitrola.apk` e atualize `app-version.json`.

@@ -211,6 +211,8 @@ fun MainScreen(controller: MediaController?) {
     val playlists by Library.playlists.collectAsStateWithLifecycle()
     var auto by remember { mutableStateOf(Library.autoDownload) }
 
+    LaunchedEffect(Unit) { Updater.check(ctx) }
+
     BackHandler(openPl != null && !showNow) { openPl = null }
     BackHandler(showNow) { showNow = false }
 
@@ -241,6 +243,12 @@ fun MainScreen(controller: MediaController?) {
                             trailingIcon = { Checkbox(auto, null) },
                             onClick = { auto = !auto; Library.autoDownload = auto },
                         )
+                        DropdownMenuItem(text = { Text("Procurar atualização (versão ${Updater.currentName(ctx)})") }, onClick = {
+                            menu = false
+                            scope.launch {
+                                if (Updater.check(ctx) == null) Toast.makeText(ctx, "Você já está com a versão mais nova.", Toast.LENGTH_SHORT).show()
+                            }
+                        })
                         HorizontalDivider()
                         DropdownMenuItem(text = { Text("Sair (${Library.cloud.email.orEmpty()})") }, onClick = {
                             menu = false; controller?.stop(); controller?.clearMediaItems(); Library.logout()
@@ -265,17 +273,54 @@ fun MainScreen(controller: MediaController?) {
             }
         },
     ) { pad ->
-        Box(Modifier.padding(pad).fillMaxSize()) {
-            if (tab == 3 && openPl == null) {
-                PlaylistList(playlists) { openPl = it }
-            } else {
-                val key = when (tab) { 0 -> "all"; 1 -> "liked"; 2 -> "down"; else -> "pl:$openPl" }
-                val title = when (tab) { 0 -> "Músicas"; 1 -> "Curtidas"; 2 -> "Baixadas"; else -> playlists.firstOrNull { it.id == openPl }?.name ?: "Playlist" }
-                TrackList(key, title, controller, ui)
+        Column(Modifier.padding(pad).fillMaxSize()) {
+            UpdateBanner()
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (tab == 3 && openPl == null) {
+                    PlaylistList(playlists) { openPl = it }
+                } else {
+                    val key = when (tab) { 0 -> "all"; 1 -> "liked"; 2 -> "down"; else -> "pl:$openPl" }
+                    val title = when (tab) { 0 -> "Músicas"; 1 -> "Curtidas"; 2 -> "Baixadas"; else -> playlists.firstOrNull { it.id == openPl }?.name ?: "Playlist" }
+                    TrackList(key, title, controller, ui)
+                }
             }
         }
     }
     if (showNow) NowPlaying(controller, ui) { showNow = false }
+}
+
+@Composable
+fun UpdateBanner() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val info by Updater.available.collectAsStateWithLifecycle()
+    val prog by Updater.progress.collectAsStateWithLifecycle()
+    var askPerm by remember { mutableStateOf(false) }
+    val i = info ?: return
+    Surface(color = Panel2, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Nova versão ${i.name} disponível", fontWeight = FontWeight.Bold)
+                if (i.notes.isNotBlank()) Text(i.notes, color = Mute, fontSize = 14.sp)
+            }
+            val p = prog
+            if (p != null) CircularProgressIndicator(progress = { p }, modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
+            else Button({
+                if (!Updater.canInstall(ctx)) askPerm = true
+                else scope.launch {
+                    try { Updater.install(ctx, i) }
+                    catch (e: Exception) { Toast.makeText(ctx, "Falha na atualização: ${e.message}", Toast.LENGTH_LONG).show() }
+                }
+            }) { Text("Atualizar") }
+        }
+    }
+    if (askPerm) AlertDialog(
+        onDismissRequest = { askPerm = false },
+        title = { Text("Permitir atualizações") },
+        text = { Text("Na próxima tela, ative “Permitir desta fonte” para a Vitrola. Isso é pedido só uma vez. Depois volte aqui e toque em Atualizar.") },
+        confirmButton = { TextButton({ askPerm = false; Updater.openInstallPermission(ctx) }) { Text("Abrir ajuste") } },
+        dismissButton = { TextButton({ askPerm = false }) { Text("Agora não") } },
+    )
 }
 
 @Composable
