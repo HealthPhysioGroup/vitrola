@@ -81,3 +81,7 @@ Na primeira vez, o Android pede para permitir que a Vitrola instale atualizaçõ
 Também dá para procurar manualmente no menu ⋮ → **Procurar atualização**.
 
 Para publicar uma versão nova: aumente `versionCode`/`versionName` em `android/app/build.gradle.kts`, gere o APK assinado com a mesma chave, troque `vitrola.apk` e atualize `app-version.json`.
+
+## Organizar nomes das músicas
+
+No site, toque no ícone de pessoa (Conta e downloads) → **Organizar nomes das músicas**. O app propõe tirar número da faixa, sites e nomes de quem postou, e separa "Artista - Música". Você revisa, corrige o que quiser e salva. Músicas enviadas daqui em diante já entram arrumadas. O app Android pega os nomes novos na próxima atualização da lista.

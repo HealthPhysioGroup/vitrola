@@ -109,6 +109,12 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .menu hr{border:0;border-top:1px solid var(--line);margin:4px}.menu .lab{font-size:13px;color:var(--mute);padding:6px 12px}
 dialog{border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);padding:24px;width:min(460px,92vw)}
 dialog::backdrop{background:#0008}
+dialog.wide{width:min(720px,96vw);max-height:92vh;display:flex;flex-direction:column}dialog.wide:not([open]){display:none}
+#tidyL{overflow:auto;flex:1;min-height:120px;margin-top:8px;border-top:1px solid var(--line)}
+.tr{display:grid;grid-template-columns:28px 1fr;gap:4px 10px;padding:12px 0;border-bottom:1px solid var(--line)}.tr>input{width:20px;height:20px;margin-top:4px;accent-color:var(--acc)}
+.tr .was{font-size:13px;color:var(--mute);word-break:break-word}.tr .was s{opacity:.8}
+.tr .flds{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tr .flds input{min-height:38px;font-size:15px}.tr .flds small{display:block;font-size:12px;color:var(--mute);margin-bottom:2px}
+@media(max-width:560px){.tr .flds{grid-template-columns:1fr}}
 label.f{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
 input.tx{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px}
 dialog .acts{justify-content:flex-end;margin:20px 0 0}
@@ -232,9 +238,11 @@ details.cfg{margin:14px 0;border:1px solid var(--line);border-radius:12px;paddin
 <div class="menu" id="menu" hidden></div>
 <dialog id="dlg"><form method="dialog"><h2 class="disp" id="dlgT" style="margin:0"></h2><div id="dlgB"></div><div class="acts"><button class="btn" value="cancel" formnovalidate>Cancelar</button><button class="btn pri" value="ok" id="dlgOk">Salvar</button></div></form></dialog>
 <dialog id="acct"><h2 class="disp" style="margin:0 0 8px">Conta e downloads</h2><div id="acctB"></div><div class="acts"><button class="btn pri" id="acctClose">Fechar</button></div></dialog>
+<dialog id="tidyD" class="wide"><h2 class="disp" style="margin:0">Organizar nomes</h2><div id="tidyB"></div><div class="acts"><button class="btn" id="tidyNo">Cancelar</button><button class="btn pri" id="tidyOk">Salvar</button></div></dialog>
 <audio id="au" preload="metadata"></audio>
 <script src="config.js"></script>
 <script src="jsmediatags.min.js"></script>
+<script src="tidy.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s),au=$('#au');
@@ -586,7 +594,7 @@ async function addFiles(files){
    if(f.size>50*1048576)throw new Error('maior que 50 MB');
    const tg=await readTags(f),duration=await durOf(f);
    if(duration<0)throw new Error('formato que o navegador não toca');
-   const title=String(tg.title||name).slice(0,200),artist=String(tg.artist||'').slice(0,200),album=String(tg.album||'').slice(0,200);
+   const nm=tidyOf({title:String(tg.title||name),artist:String(tg.artist||''),album:String(tg.album||'')}),title=nm.title,artist=nm.artist,album=nm.album;
    if(tracks.some(t=>t.title===title&&t.artist===artist&&Math.abs(t.duration-duration)<2)){fail.push(name+' (já está na coleção)');continue}
    const id=uuid(),uid=sess.user.id,ext=((f.name.match(/\.([a-z0-9]{2,5})$/i)||[0,'mp3'])[1]).toLowerCase();
    const cv=await coverOf(tg.picture);
@@ -652,6 +660,7 @@ async function openAcct(){
  <label class="opt"><input type="checkbox" id="autoDl" ${ls.get('auto',false)?'checked':''}><span><b>Baixar tudo automaticamente neste aparelho</b><br><span style="color:var(--mute);font-size:14px">Músicas novas são baixadas sozinhas quando o app abre com internet. Bom para o celular.</span></span></label>
  <div class="acts" style="justify-content:flex-start">
   ${cfg&&!FIXED?`<button class="btn" id="cpLink">Copiar link para o celular</button>`:''}
+  <button class="btn" id="tidyBtn"${tracks.length?'':' disabled'}>Organizar nomes das músicas</button>
   <button class="btn" id="dlAll"${online()&&sess?'':' disabled'}>Baixar todas agora</button>
   ${hasAudio.size?`<button class="btn" id="wipeDl">Apagar downloads</button>`:''}
   ${/android/i.test(navigator.userAgent)?`<a class="btn" href="vitrola.apk" style="text-decoration:none;color:inherit">Baixar app Android (com Android Auto)</a>`:''}
@@ -663,11 +672,56 @@ $('#acctBtn').onclick=openAcct;$('#acctClose').onclick=()=>$('#acct').close();
 $('#acct').addEventListener('click',async e=>{
  const g=s=>e.target.closest(s);
  if(g('#autoDl')){const on=$('#autoDl').checked;ls.set('auto',on);if(on)downloadTracks(tracks.map(t=>t.id),true);return}
+ if(g('#tidyBtn')){$('#acct').close();return openTidy()}
  if(g('#dlAll')){$('#acct').close();return downloadTracks(tracks.map(t=>t.id))}
  if(g('#wipeDl')){$('#acct').close();return undownload([...hasAudio])}
  if(g('#cpLink')){const l=setupLink();const box=$('#linkBox');try{await navigator.clipboard.writeText(l);box.textContent='Link copiado. Mande para você mesmo (WhatsApp, e-mail) e abra no celular: o app já vem conectado ao seu banco, falta só entrar com e-mail e senha.'}catch{box.innerHTML='Copie este link e abra no celular:<br><input class="tx" readonly value="'+esc(l)+'">'}return}
  if(g('#logout')){$('#acct').close();if(sess){sess=null;ls.set('sess',null)}showGate()}
 });
+
+/* ---------- organizar nomes ---------- */
+const tidyWords=()=>String(ls.get('tidyWords','')).split(/[,;\n]/).map(w=>w.trim()).filter(Boolean);
+const tidyOf=(t,w=tidyWords())=>window.VitrolaTidy?VitrolaTidy.tidy(t,w):{title:t.title,artist:t.artist,album:t.album};
+let tidyEdits={};
+function tidyList(){
+ const w=tidyWords(),rows=[];
+ for(const t of [...tracks].sort((a,b)=>(a.artist+a.title).localeCompare(b.artist+b.title))){
+  const n=Object.assign(tidyOf(t,w),tidyEdits[t.id]||{});
+  if(n.title!==t.title||n.artist!==t.artist||n.album!==t.album)rows.push({t,n});
+ }
+ const L=$('#tidyL'),cnt=$('#tidyCnt');
+ cnt.textContent=rows.length?`${rows.length} ${rows.length===1?'música vai mudar':'músicas vão mudar'}. Desmarque o que não quiser mudar e corrija o que precisar.`:'Nada para mudar: os nomes já estão organizados.';
+ L.innerHTML=rows.map(({t,n})=>`<div class="tr" data-id="${esc(t.id)}"><input type="checkbox" checked aria-label="Mudar esta música">
+  <div><div class="was">Antes: <s>${esc(t.artist||'sem artista')} — ${esc(t.title)}${t.album?' · '+esc(t.album):''}</s></div>
+  <div class="flds"><label><small>Título</small><input class="tx" data-k="title" value="${esc(n.title)}" maxlength="200"></label><label><small>Artista</small><input class="tx" data-k="artist" value="${esc(n.artist)}" maxlength="200"></label>
+  ${n.album!==t.album||t.album?`<label><small>Álbum</small><input class="tx" data-k="album" value="${esc(n.album)}" maxlength="200"></label>`:''}</div></div></div>`).join('');
+ $('#tidyOk').disabled=!rows.length;$('#tidyOk').textContent=rows.length?`Salvar ${rows.length}`:'Salvar';
+}
+function openTidy(){
+ tidyEdits={};
+ $('#tidyB').innerHTML=`<p style="color:var(--mute);margin:8px 0">Tira número da faixa, sites e nomes de quem postou ou baixou, e separa “Artista - Música”. Nada muda antes de você salvar.</p>
+ <label class="f" for="tidyW">Outros nomes para tirar (de DJs, canais, sites…), separados por vírgula</label>
+ <input class="tx" id="tidyW" placeholder="ex.: DJ Fulano, Canal do Beltrano" value="${esc(ls.get('tidyWords',''))}">
+ <p id="tidyCnt" style="margin:12px 0 0;font-weight:600"></p><div id="tidyL"></div>`;
+ let tm;$('#tidyW').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{ls.set('tidyWords',e.target.value);tidyList()},350)};
+ tidyList();$('#tidyD').showModal();
+}
+$('#tidyNo').onclick=()=>$('#tidyD').close();
+$('#tidyD').addEventListener('input',e=>{const i=e.target.closest('.tr input[data-k]');if(!i)return;const id=i.closest('.tr').dataset.id;(tidyEdits[id]=tidyEdits[id]||{})[i.dataset.k]=i.value.trim()});
+$('#tidyD').addEventListener('change',e=>{const c=e.target.closest('.tr>input[type=checkbox]');if(!c)return;c.closest('.tr').style.opacity=c.checked?'':'.45';$('#tidyOk').textContent='Salvar '+$('#tidyL').querySelectorAll('.tr>input:checked').length});
+$('#tidyOk').onclick=async()=>{
+ let n=0;
+ for(const r of $('#tidyL').querySelectorAll('.tr')){
+  if(!r.querySelector('input[type=checkbox]').checked)continue;
+  const t=byId(r.dataset.id);if(!t)continue;const v=k=>{const i=r.querySelector(`[data-k="${k}"]`);return i?i.value.trim().slice(0,200):t[k]};
+  const body={title:v('title')||t.title,artist:v('artist'),album:v('album')};
+  if(body.title===t.title&&body.artist===t.artist&&body.album===t.album)continue;
+  Object.assign(t,body);outbox.push({table:'tracks',kind:'update',id:t.id,body});n++;
+ }
+ $('#tidyD').close();if(!n)return;
+ await I.put('meta','outbox',outbox).catch(()=>{});persist();render();bar();flush();
+ toast(`${n} ${n===1?'música organizada':'músicas organizadas'}.${online()&&sess?'':' As mudanças vão para a nuvem quando houver internet.'}`,4500);
+};
 
 /* ---------- início ---------- */
 render();bar();
