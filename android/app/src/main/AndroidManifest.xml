@@ -43,6 +43,15 @@
             </intent-filter>
         </service>
 
+        <!-- Botão play do carro/fone retoma a Vitrola mesmo com o app fechado -->
+        <receiver
+            android:name="androidx.media3.session.MediaButtonReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+
         <!-- Capas dos álbuns para o Android Auto e a notificação (somente leitura) -->
         <provider
             android:name=".CoverProvider"

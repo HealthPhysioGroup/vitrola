@@ -78,6 +78,8 @@ class PlaybackService : MediaLibraryService() {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
         player.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = saveResume(player)
+            override fun onIsPlayingChanged(isPlaying: Boolean) { if (!isPlaying) saveResume(player) }
             override fun onPlayerError(error: PlaybackException) {
                 // Pula músicas que não dá para tocar agora (ex.: sem internet e não baixada).
                 if (player.hasNextMediaItem()) {
@@ -107,15 +109,44 @@ class PlaybackService : MediaLibraryService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
+        session?.player?.let { saveResume(it) }
         val p = session?.player
         if (p == null || !p.playWhenReady || p.mediaItemCount == 0) stopSelf()
     }
 
     override fun onDestroy() {
+        session?.player?.let { saveResume(it) }
         scope.cancel()
         session?.run { player.release(); release() }
         session = null
         super.onDestroy()
+    }
+
+    // ---------- continuar de onde parou (cartão de música do carro e do celular) ----------
+    private val resumePrefs by lazy { getSharedPreferences("resume", MODE_PRIVATE) }
+
+    private fun saveResume(p: Player) {
+        if (p.mediaItemCount == 0) return
+        val ids = (0 until p.mediaItemCount).map { p.getMediaItemAt(it).mediaId }
+        resumePrefs.edit()
+            .putString("ids", org.json.JSONArray(ids).toString())
+            .putInt("index", p.currentMediaItemIndex)
+            .putLong("pos", p.currentPosition.coerceAtLeast(0))
+            .apply()
+    }
+
+    /** Fila salva, só com o que dá para tocar agora, já com o índice e a posição ajustados. */
+    private fun loadResume(): MediaSession.MediaItemsWithStartPosition? {
+        val arr = runCatching { org.json.JSONArray(resumePrefs.getString("ids", "[]")) }.getOrNull() ?: return null
+        val ids = (0 until arr.length()).map { arr.optString(it) }
+        if (ids.isEmpty()) return null
+        val idx = resumePrefs.getInt("index", 0).coerceIn(0, ids.size - 1)
+        val cur = ids[idx]
+        val ok = ids.filter { id -> id.split('|').getOrNull(2)?.let { Library.canPlay(it) } == true }
+        val items = resolve(ok.map { MediaItem.Builder().setMediaId(it).build() })
+        if (items.isEmpty()) return null
+        val i = items.indexOfFirst { it.mediaId == cur }
+        return MediaSession.MediaItemsWithStartPosition(items, i.coerceAtLeast(0), if (i >= 0) resumePrefs.getLong("pos", 0) else 0)
     }
 
     // ---------- itens ----------
@@ -142,6 +173,7 @@ class PlaybackService : MediaLibraryService() {
     private fun playable(key: String) = Library.list(key).filter { Library.canPlay(it.id) }
 
     private fun children(parent: String): List<MediaItem>? = when {
+        parent == RECENT -> loadResume()?.let { listOf(it.mediaItems[it.startIndex]) }.orEmpty()
         parent == ROOT -> listOf(
             folder("all", "Músicas"), folder("liked", "Curtidas"), folder("down", "Baixadas"), folder("pls", "Playlists"),
         )
@@ -168,7 +200,19 @@ class PlaybackService : MediaLibraryService() {
     private inner class Callback : MediaLibrarySession.Callback {
         override fun onGetLibraryRoot(
             session: MediaLibrarySession, browser: MediaSession.ControllerInfo, params: LibraryParams?,
-        ) = now(LibraryResult.ofItem(folder(ROOT, "Vitrola"), params))
+        ) = now(
+            if (params?.isRecent == true) LibraryResult.ofItem(folder(RECENT, "Recentes"), params)
+            else LibraryResult.ofItem(folder(ROOT, "Vitrola"), params)
+        )
+
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession, controller: MediaSession.ControllerInfo,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val r = loadResume()
+                ?: playable("down").ifEmpty { playable("all") }.takeIf { it.isNotEmpty() }
+                    ?.let { l -> MediaSession.MediaItemsWithStartPosition(l.map { trackItem(it, "all") }, 0, 0) }
+            return if (r != null) now(r) else Futures.immediateFailedFuture(UnsupportedOperationException("nada para tocar"))
+        }
 
         override fun onGetItem(
             session: MediaLibrarySession, browser: MediaSession.ControllerInfo, mediaId: String,
@@ -231,7 +275,7 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    companion object { const val ROOT = "root" }
+    companion object { const val ROOT = "root"; const val RECENT = "recent" }
 }
 
 /** Entrega as capas (somente leitura) para o Android Auto e a notificação. */
