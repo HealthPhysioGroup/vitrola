@@ -1,15 +1,25 @@
 {
+  "id": "./",
   "name": "Vitrola",
   "short_name": "Vitrola",
-  "description": "Suas músicas, online e offline",
+  "description": "Suas músicas na nuvem, com download para ouvir sem internet.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#120e16",
   "theme_color": "#120e16",
   "lang": "pt-BR",
+  "categories": ["music", "entertainment"],
+  "prefer_related_applications": false,
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "screenshots": [
+    {"src": "screenshot-1.png", "sizes": "412x915", "type": "image/png", "form_factor": "narrow", "label": "Tocando agora"},
+    {"src": "screenshot-2.png", "sizes": "412x915", "type": "image/png", "form_factor": "narrow", "label": "Biblioteca com downloads"},
+    {"src": "screenshot-wide.png", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "Vitrola no computador"}
   ]
 }
